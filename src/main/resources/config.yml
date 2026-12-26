@@ -1,0 +1,6 @@
+mineskin:
+  # PNG ファイルや URL からスキンを登録するときに使う API キー。https://account.mineskin.org/keys で作れる。
+  # 空のままでも、ユーザー名を指定した登録と、skins.json にあるスキンの適用は使える。
+  api-key: ''
+  # MineSkin での公開範囲: public / unlisted / private（private は MineSkin の有料プランが必要な場合がある）
+  visibility: unlisted

@@ -1,81 +1,64 @@
 package day.pithos.name2skin;
 
+import static day.pithos.name2skin.TestSkins.SKIN;
+import static day.pithos.name2skin.TestSkins.base64;
+import static day.pithos.name2skin.TestSkins.entry;
+import static day.pithos.name2skin.TestSkins.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class SkinTableTest {
 
-    private static final String VALUE = base64("{\"textures\":{\"SKIN\":{\"url\":\"http://example.com/a\"}}}");
-    private static final String SIGNATURE = base64("signature");
-
     @Test
-    void 名前の大文字と小文字を区別せずに見つける() throws IOException {
-        SkinTable table = SkinTable.parse("{\"Steve\":" + entry(VALUE, SIGNATURE) + "}");
+    void 名前の大文字と小文字を区別せずに見つける() {
+        SkinTable table = SkinTable.fromJson(json("{\"Steve\":" + SKIN.toJson() + "}"));
 
-        assertEquals(new Skin(VALUE, SIGNATURE), table.find("sTEVE").orElseThrow());
+        assertEquals(SKIN, table.find("sTEVE").orElseThrow());
         assertTrue(table.find("Alex").isEmpty());
+        assertEquals(Set.of("Steve"), table.names());
     }
 
     @Test
-    void 壊れたエントリだけを無視する() throws IOException {
-        SkinTable table = SkinTable.parse("{"
-                + "\"Good\":" + entry(VALUE, SIGNATURE) + ","
+    void 壊れたエントリだけを無視する() {
+        String value = SKIN.value();
+        String signature = SKIN.signature();
+        SkinTable table = SkinTable.fromJson(json("{"
+                + "\"Good\":" + entry(value, signature) + ","
                 + "\"NotObject\":\"text\","
-                + "\"NoSignature\":{\"value\":\"" + VALUE + "\"},"
-                + "\"NullValue\":{\"value\":null,\"signature\":\"" + SIGNATURE + "\"},"
-                + "\"NotBase64\":" + entry("%%%", SIGNATURE) + ","
-                + "\"NotJson\":" + entry(base64("{broken"), SIGNATURE) + ","
-                + "\"NoTexture\":" + entry(base64("{}"), SIGNATURE) + "}");
+                + "\"NoSignature\":{\"value\":\"" + value + "\"},"
+                + "\"NullValue\":{\"value\":null,\"signature\":\"" + signature + "\"},"
+                + "\"NotBase64\":" + entry("%%%", signature) + ","
+                + "\"NotJson\":" + entry(base64("{broken"), signature) + ","
+                + "\"NoTexture\":" + entry(base64("{}"), signature) + "}"));
 
+        assertEquals(Set.of("Good"), table.names());
         assertEquals(1, table.size());
-        assertTrue(table.find("Good").isPresent());
         assertEquals(6, table.warnings().size());
     }
 
     @Test
-    void 大文字と小文字だけが違う名前は先の方を使う() throws IOException {
-        String other = base64("other");
-        SkinTable table = SkinTable.parse(
-                "{\"Steve\":" + entry(VALUE, SIGNATURE) + ",\"steve\":" + entry(VALUE, other) + "}");
+    void 大文字と小文字だけが違う名前は先の方を使う() {
+        SkinTable table = SkinTable.fromJson(json(
+                "{\"Steve\":" + SKIN.toJson() + ",\"steve\":" + TestSkins.skin("b").toJson() + "}"));
 
-        assertEquals(SIGNATURE, table.find("Steve").orElseThrow().signature());
+        assertEquals(SKIN, table.find("Steve").orElseThrow());
         assertEquals(1, table.warnings().size());
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"", "[]", "null", "{\"Steve\":"})
-    void 全体が壊れていれば例外にする(String json) {
-        assertThrows(IOException.class, () -> SkinTable.parse(json));
     }
 
     @Test
     void 同梱するのはデフォルトスキンのサンプルだけ() throws IOException {
         try (InputStream in = SkinTable.class.getResourceAsStream("/skins.json")) {
-            SkinTable table = SkinTable.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            SkinTable table = SkinTable.fromJson(json(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
 
             assertEquals(List.of(), table.warnings());
-            assertEquals(9, table.size());
-            for (String name : List.of("Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri")) {
-                assertTrue(table.find(name).isPresent(), name);
-            }
+            assertEquals(Set.of("Steve", "Alex", "Ari", "Efe", "Kai", "Makena", "Noor", "Sunny", "Zuri"), table.names());
         }
-    }
-
-    private static String entry(String value, String signature) {
-        return "{\"value\":\"" + value + "\",\"signature\":\"" + signature + "\"}";
-    }
-
-    private static String base64(String text) {
-        return Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8));
     }
 }

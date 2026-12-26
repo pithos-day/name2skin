@@ -1,8 +1,6 @@
 # ローカル専用のスキンデータ。公開用のサンプルは skins.example.json
 /skins.json
-/skins.tmp
 
 # ビルド生成物
 /build/
 /.gradle/
-__pycache__/
