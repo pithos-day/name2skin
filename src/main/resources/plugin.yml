@@ -1,0 +1,10 @@
+name: name2skin
+version: '${version}'
+main: day.pithos.name2skin.Name2SkinPlugin
+api-version: '26.4'
+description: プレイヤー名ごとに決めたスキンを適用する
+website: https://github.com/pithos-day/name2skin
+permissions:
+  name2skin.reload:
+    description: skins.json を再読み込みする
+    default: op
