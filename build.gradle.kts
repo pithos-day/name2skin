@@ -47,6 +47,11 @@ tasks {
         }
     }
 
+    jar {
+        // リリースの添付ファイル名を版によらず同じにする
+        archiveVersion = ""
+    }
+
     test {
         useJUnitPlatform()
     }
